@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPI BK: Say No To Smoking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #f0f4f8; overflow-x: hidden; }
+        .glass-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border-radius: 1rem; border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 8px 32px rgba(31, 38, 135, 0.1); }
+        .chart-container { position: relative; width: 100%; max-width: 600px; margin: auto; height: 300px; max-height: 400px; }
+        .nav-btn.active { background-color: #0d9488; color: white; transform: scale(1.05); }
+        .hidden-section { display: none; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .cigarette-body { background: linear-gradient(to bottom, #fff, #f3f3f3); border: 1px solid #ddd; height: 40px; width: 100%; border-radius: 0 5px 5px 0; position: relative; }
+        .cigarette-filter { background: #eab308; height: 40px; width: 60px; border-radius: 5px 0 0 5px; float: left; }
+    </style>
+</head>
+<body class="text-slate-800">
+
+<!-- Chosen Palette: Sehat & Harmonis (Teal, Gold, Soft Grey) -->
+<!-- Application Structure Plan: 
+     Aplikasi ini menggunakan struktur Dashboard dengan Navigasi Samping (Sidebar) untuk memudahkan eksplorasi non-linear. 
+     User Flow: 
+     1. Beranda (Hook/Intro)
+     2. Mitos vs Fakta (Interaktif Card untuk keterlibatan awal)
+     3. Anatomi Bahaya (Visualisasi komponen rokok)
+     4. Kalkulator Dampak (Visualisasi data finansial personal)
+     5. Skill Penolakan (Simulasi pilihan)
+     6. Evaluasi & Komitmen (Gamifikasi & Output Personal)
+     Struktur ini dipilih karena siswa remaja lebih menyukai eksplorasi aktif daripada membaca teks linear panjang.
+-->
+<!-- Visualization & Content Choices: 
+     1. Mitos/Fakta -> Interactive Toggle Cards -> Menghancurkan miskonsepsi awal.
+     2. Kandungan Zat -> HTML/CSS Diagram dengan Pop-up -> Penjelasan visual tanpa SVG.
+     3. Kalkulator Finansial -> Chart.js Bar Chart -> Menunjukkan akumulasi kerugian secara masif untuk dampak psikologis.
+     4. Skill Penolakan -> Scenario-based Buttons -> Latihan asertivitas praktis.
+     5. Kuis -> State-driven JS Quiz -> Evaluasi pemahaman instan.
+     6. Komitmen -> Form Input -> Personalisasi nilai kesehatan.
+-->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+<div class="flex flex-col md:flex-row min-h-screen">
+    <!-- Sidebar Navigation -->
+    <nav class="w-full md:w-64 bg-slate-900 text-white p-6 flex flex-col space-y-4 fixed h-full z-50 transition-transform -translate-x-full md:translate-x-0" id="sidebar">
+        <div class="flex items-center space-x-2 mb-8">
+            <div class="w-8 h-8 bg-teal-500 rounded-full flex items-center justify-center font-bold">BK</div>
+            <span class="text-xl font-bold tracking-tight">HealthQuest</span>
+        </div>
+        <button onclick="showSection('home')" class="nav-btn p-3 rounded-lg text-left transition-all hover:bg-slate-800 flex items-center space-x-3" id="btn-home"><span>🏠</span> <span>Beranda</span></button>
+        <button onclick="showSection('mitos')" class="nav-btn p-3 rounded-lg text-left transition-all hover:bg-slate-800 flex items-center space-x-3" id="btn-mitos"><span>🤔</span> <span>Mitos vs Fakta</span></button>
+        <button onclick="showSection('anatomi')" class="nav-btn p-3 rounded-lg text-left transition-all hover:bg-slate-800 flex items-center space-x-3" id="btn-anatomi"><span>🚬</span> <span>Anatomi Bahaya</span></button>
+        <button onclick="showSection('kalkulator')" class="nav-btn p-3 rounded-lg text-left transition-all hover:bg-slate-800 flex items-center space-x-3" id="btn-kalkulator"><span>💰</span> <span>Kalkulator Rugi</span></button>
+        <button onclick="showSection('penolakan')" class="nav-btn p-3 rounded-lg text-left transition-all hover:bg-slate-800 flex items-center space-x-3" id="btn-penolakan"><span>✋</span> <span>Skill Menolak</span></button>
+        <button onclick="showSection('kuis')" class="nav-btn p-3 rounded-lg text-left transition-all hover:bg-slate-800 flex items-center space-x-3" id="btn-kuis"><span>🎮</span> <span>Uji Nyali</span></button>
+        <button onclick="showSection('komitmen')" class="nav-btn p-3 rounded-lg text-left transition-all hover:bg-slate-800 flex items-center space-x-3" id="btn-komitmen"><span>📝</span> <span>Komitmenku</span></button>
+    </nav>
+
+    <!-- Mobile Header -->
+    <header class="md:hidden bg-slate-900 text-white p-4 flex justify-between items-center fixed top-0 w-full z-[60]">
+        <span class="font-bold">MPI: Bahaya Merokok</span>
+        <button onclick="toggleSidebar()" class="p-2">☰</button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 md:ml-64 p-4 md:p-10 pt-20 md:pt-10">
+        
+        <!-- SECTION: HOME -->
+        <section id="home" class="fade-in">
+            <div class="max-w-4xl mx-auto text-center py-12">
+                <h1 class="text-4xl md:text-5xl font-extrabold text-teal-700 mb-6">Say No To Smoking</h1>
+                <p class="text-xl text-slate-600 mb-8 leading-relaxed">Keren itu bukan dari asapnya, tapi dari keberanianmu menjaga masa depan. Mari jelajahi mengapa tubuhmu layak mendapatkan yang terbaik.</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                    <div class="glass-card p-6 text-center">
+                        <div class="text-3xl mb-2">🫁</div>
+                        <h3 class="font-bold mb-2">Paru Sehat</h3>
+                        <p class="text-sm text-slate-500">Napas lega untuk prestasi maksimal.</p>
+                    </div>
+                    <div class="glass-card p-6 text-center">
+                        <div class="text-3xl mb-2">💸</div>
+                        <h3 class="font-bold mb-2">Dompet Tebal</h3>
+                        <p class="text-sm text-slate-500">Tabung uangmu untuk impian besarmu.</p>
+                    </div>
+                    <div class="glass-card p-6 text-center">
+                        <div class="text-3xl mb-2">🌟</div>
+                        <h3 class="font-bold mb-2">Masa Depan</h3>
+                        <p class="text-sm text-slate-500">Kesehatan adalah investasi terbaik.</p>
+                    </div>
+                </div>
+                <button onclick="showSection('mitos')" class="bg-teal-600 hover:bg-teal-700 text-white px-8 py-3 rounded-full font-bold transition-all transform hover:scale-105">Mulai Eksplorasi</button>
+            </div>
+        </section>
+
+        <!-- SECTION: MITOS VS FAKTA -->
+        <section id="mitos" class="hidden-section fade-in">
+            <h2 class="text-3xl font-bold text-teal-800 mb-4 text-center">Mitos vs Fakta</h2>
+            <p class="text-center text-slate-600 mb-10">Klik kartu di bawah ini untuk melihat kebenaran di balik anggapan populer tentang merokok.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                <div class="glass-card p-8 cursor-pointer hover:shadow-xl transition-all border-l-4 border-teal-500" onclick="this.classList.toggle('flipped')">
+                    <h3 class="text-xl font-bold mb-4">"Vape itu lebih aman dari rokok biasa..."</h3>
+                    <div class="text-slate-600 italic">Klik untuk melihat jawaban...</div>
+                    <div class="mt-4 p-4 bg-teal-50 rounded-lg border border-teal-100 block">
+                        <span class="font-bold text-teal-700">MITOS!</span> Vape tetap mengandung nikotin adiktif dan zat kimia yang bisa merusak paru-paru secara permanen.
+                    </div>
+                </div>
+                <div class="glass-card p-8 cursor-pointer hover:shadow-xl transition-all border-l-4 border-red-500">
+                    <h3 class="text-xl font-bold mb-4">"Perokok pasif tidak terkena dampak bahaya..."</h3>
+                    <div class="mt-4 p-4 bg-red-50 rounded-lg border border-red-100">
+                        <span class="font-bold text-red-700">FAKTA!</span> Perokok pasif justru menghirup asap sampingan yang konsentrasi racunnya bisa lebih tinggi.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: ANATOMI -->
+        <section id="anatomi" class="hidden-section fade-in">
+            <h2 class="text-3xl font-bold text-teal-800 mb-4 text-center">Anatomi Batang Rokok</h2>
+            <p class="text-center text-slate-600 mb-10">Tahukah kamu apa yang sebenarnya kamu hirup? Klik bagian rokok untuk detailnya.</p>
+            
+            <div class="max-w-2xl mx-auto mb-10">
+                <div class="flex items-center mb-12">
+                    <div class="cigarette-filter relative group cursor-pointer" onclick="updateAnatomyInfo('nikotin')">
+                        <div class="absolute -top-10 left-0 bg-slate-800 text-white text-xs p-1 rounded opacity-0 group-hover:opacity-100">Klik Saya</div>
+                    </div>
+                    <div class="cigarette-body flex justify-around items-center px-4">
+                        <button onclick="updateAnatomyInfo('tar')" class="w-6 h-6 bg-slate-800 rounded-full border-2 border-white shadow hover:scale-110 transition-all"></button>
+                        <button onclick="updateAnatomyInfo('co')" class="w-6 h-6 bg-slate-800 rounded-full border-2 border-white shadow hover:scale-110 transition-all"></button>
+                        <button onclick="updateAnatomyInfo('metanol')" class="w-6 h-6 bg-slate-800 rounded-full border-2 border-white shadow hover:scale-110 transition-all"></button>
+                    </div>
+                </div>
+
+                <div id="anatomy-detail" class="glass-card p-8 min-h-[150px] flex flex-col justify-center border-2 border-dashed border-teal-200">
+                    <p class="text-center text-slate-400 italic">Pilih salah satu titik hitam di atas untuk melihat kandungan zat berbahaya.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: KALKULATOR -->
+        <section id="kalkulator" class="hidden-section fade-in">
+            <h2 class="text-3xl font-bold text-teal-800 mb-4 text-center">Kalkulator Kerugian</h2>
+            <p class="text-center text-slate-600 mb-10">Berapa banyak uang yang "dibakar" dalam setahun? Masukkan harga rokok untuk melihat datanya.</p>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+                <div class="glass-card p-6">
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Harga 1 Bungkus Rokok (Rp)</label>
+                        <input type="number" id="price-input" value="30000" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" oninput="calculateLoss()">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Jumlah Bungkus per Hari</label>
+                        <input type="number" id="amount-input" value="1" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" oninput="calculateLoss()">
+                    </div>
+                    <div class="bg-teal-900 text-white p-6 rounded-xl">
+                        <h4 class="text-teal-400 text-sm mb-1 uppercase tracking-wider">Total Kerugian 1 Tahun:</h4>
+                        <div class="text-3xl font-bold mb-4" id="total-loss">Rp 10.950.000</div>
+                        <p class="text-xs text-teal-200">Setara dengan sebuah Laptop Gaming baru atau biaya kursus keahlian selama 1 tahun!</p>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 flex flex-col items-center">
+                    <h3 class="font-bold mb-4">Proyeksi Kerugian (Akumulatif)</h3>
+                    <div class="chart-container">
+                        <canvas id="lossChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: PENOLAKAN -->
+        <section id="penolakan" class="hidden-section fade-in">
+            <h2 class="text-3xl font-bold text-teal-800 mb-4 text-center">Seni Menolak Ajakan</h2>
+            <div class="max-w-3xl mx-auto">
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden flex flex-col md:flex-row mb-8">
+                    <div class="bg-slate-200 w-full md:w-1/3 flex items-center justify-center p-8">
+                        <div class="text-6xl">👤</div>
+                    </div>
+                    <div class="p-8 flex-1">
+                        <div class="bg-slate-100 p-4 rounded-xl mb-6 relative">
+                            <p class="text-lg italic text-slate-700">"Woy, cupu banget gak merokok! Coba nih satu gratis, biar kelihatan dewasa dikit."</p>
+                            <div class="absolute -left-2 top-4 w-4 h-4 bg-slate-100 rotate-45"></div>
+                        </div>
+                        <p class="text-sm font-bold text-slate-500 mb-4 uppercase">Pilih Strategimu:</p>
+                        <div class="grid grid-cols-1 gap-3">
+                            <button onclick="respondScenario('asertif')" class="bg-teal-100 hover:bg-teal-200 text-teal-800 p-3 rounded-lg text-left font-semibold transition-colors">A. "Enggak, makasih. Aku gak merokok." (Tegas)</button>
+                            <button onclick="respondScenario('halus')" class="bg-blue-100 hover:bg-blue-200 text-blue-800 p-3 rounded-lg text-left font-semibold transition-colors">B. "Lagi fokus latihan basket nih, biar napas kuat." (Alasan Sehat)</button>
+                            <button onclick="respondScenario('alih')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 p-3 rounded-lg text-left font-semibold transition-colors">C. "Gak usah deh. Eh btw, nanti sore jadi main bareng?" (Mengalihkan)</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="scenario-feedback" class="glass-card p-6 hidden-section border-t-4 border-teal-500">
+                    <p id="feedback-text" class="text-slate-700"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: KUIS -->
+        <section id="kuis" class="hidden-section fade-in">
+            <h2 class="text-3xl font-bold text-teal-800 mb-4 text-center">Uji Pengetahuanmu</h2>
+            <div class="max-w-2xl mx-auto glass-card p-8" id="quiz-container">
+                <div id="quiz-intro">
+                    <p class="text-center text-slate-600 mb-6">Jawab 3 pertanyaan kunci untuk menunjukkan kamu sudah siap hidup sehat.</p>
+                    <button onclick="startQuiz()" class="w-full bg-teal-600 text-white py-3 rounded-lg font-bold">Mulai Kuis</button>
+                </div>
+                <div id="quiz-content" class="hidden-section">
+                    <div id="question-text" class="text-xl font-bold mb-6"></div>
+                    <div id="options-container" class="space-y-3 mb-8"></div>
+                    <div class="text-sm text-slate-400" id="quiz-progress">Pertanyaan 1 dari 3</div>
+                </div>
+                <div id="quiz-result" class="hidden-section text-center">
+                    <div class="text-5xl mb-4">🏆</div>
+                    <h3 class="text-2xl font-bold mb-2">Luar Biasa!</h3>
+                    <p class="text-slate-600 mb-6" id="result-text"></p>
+                    <button onclick="showSection('komitmen')" class="bg-teal-600 text-white px-8 py-3 rounded-lg font-bold">Lanjut ke Komitmen</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: KOMITMEN -->
+        <section id="komitmen" class="hidden-section fade-in">
+            <h2 class="text-3xl font-bold text-teal-800 mb-4 text-center">Piagam Komitmen Hidup Sehat</h2>
+            <div class="max-w-xl mx-auto glass-card p-10 border-4 border-double border-teal-500 text-center relative overflow-hidden">
+                <div id="confetti-container"></div>
+                <h3 class="text-2xl font-bold text-slate-800 mb-6 uppercase tracking-widest">Komitmenku</h3>
+                <p class="mb-6">Saya yang bertanda tangan di bawah ini:</p>
+                <input type="text" id="user-name" placeholder="Masukkan Namamu" class="text-center w-full p-2 text-2xl font-bold border-b-2 border-teal-300 outline-none mb-6">
+                <p class="mb-6">Menyatakan dengan penuh kesadaran untuk menjaga tubuh saya tetap bersih dari asap rokok dan berkomitmen mengejar cita-cita saya sebagai:</p>
+                <input type="text" id="user-dream" placeholder="Cita-citamu (Contoh: Dokter)" class="text-center w-full p-2 text-xl font-bold border-b-2 border-teal-300 outline-none mb-10">
+                
+                <button onclick="generateCertificate()" id="submit-btn" class="bg-teal-600 text-white px-10 py-3 rounded-full font-bold shadow-lg">Kirim Komitmen & Selesaikan</button>
+                
+                <div id="final-message" class="hidden-section mt-10 p-6 bg-teal-50 rounded-xl">
+                    <p class="text-teal-800 font-bold">"Keputusanmu hari ini menentukan kualitas hidupmu di masa depan. Bangga padamu!"</p>
+                    <div class="mt-4 text-sm text-slate-500">Jika butuh bantuan atau konsultasi, kunjungi Ruang BK sekolahmu.</div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<script>
+    // State Management
+    let currentSection = 'home';
+    let myChart = null;
+
+    // Anatomy Data
+    const anatomyData = {
+        tar: { title: "Tar", body: "Zat lengket berwarna cokelat yang mengotori paru-paru. Biasa digunakan untuk mengaspal jalanan!" },
+        nikotin: { title: "Nikotin", body: "Zat adiktif yang bikin kamu kecanduan. Membuat jantung berdebar dan tekanan darah naik." },
+        co: { title: "Karbon Monoksida (CO)", body: "Gas beracun yang sama dengan asap knalpot kendaraan. Mengurangi oksigen ke otak." },
+        metanol: { title: "Metanol", body: "Bahan kimia yang digunakan sebagai bahan bakar roket. Sangat beracun bagi jaringan tubuh." }
+    };
+
+    // Quiz Data
+    const quizData = [
+        { q: "Zat dalam rokok yang menyebabkan ketergantungan adalah?", o: ["Tar", "Nikotin", "Karbon Monoksida"], a: 1 },
+        { q: "Apa dampak merokok pada penampilan fisik remaja?", o: ["Kulit lebih cerah", "Gigi menguning & bau mulut", "Suara menjadi merdu"], a: 1 },
+        { q: "Cara terbaik menolak ajakan merokok dari teman?", o: ["Ikut mencoba sekali saja", "Memukul teman tersebut", "Menolak dengan tegas & asertif"], a: 2 }
+    ];
+    let currentQuestion = 0;
+    let score = 0;
+
+    // Navigation Logic
+    function showSection(sectionId) {
+        document.querySelectorAll('section').forEach(s => s.classList.add('hidden-section'));
+        document.getElementById(sectionId).classList.remove('hidden-section');
+        
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        const btn = document.getElementById(`btn-${sectionId}`);
+        if(btn) btn.classList.add('active');
+
+        currentSection = sectionId;
+        if(sectionId === 'kalkulator') {
+            setTimeout(initChart, 100);
+        }
+        
+        // Mobile sidebar close
+        if(window.innerWidth < 768) {
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+        }
+        window.scrollTo(0,0);
+    }
+
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('-translate-x-full');
+    }
+
+    // Anatomy Logic
+    function updateAnatomyInfo(key) {
+        const detail = document.getElementById('anatomy-detail');
+        const data = anatomyData[key];
+        detail.innerHTML = `
+            <h3 class="text-2xl font-bold text-teal-600 mb-2">${data.title}</h3>
+            <p class="text-slate-700">${data.body}</p>
+        `;
+        detail.classList.add('bg-teal-50');
+    }
+
+    // Calculator Logic
+    function calculateLoss() {
+        const price = document.getElementById('price-input').value || 0;
+        const amount = document.getElementById('amount-input').value || 0;
+        const daily = price * amount;
+        const yearly = daily * 365;
+        
+        document.getElementById('total-loss').innerText = `Rp ${yearly.toLocaleString('id-ID')}`;
+        updateChart(yearly);
+    }
+
+    function initChart() {
+        if(myChart) return;
+        const ctx = document.getElementById('lossChart').getContext('2d');
+        myChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['1 Tahun', '5 Tahun', '10 Tahun'],
+                datasets: [{
+                    label: 'Kerugian (Rupiah)',
+                    data: [10950000, 54750000, 109500000],
+                    backgroundColor: ['#2dd4bf', '#0d9488', '#0f172a']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+        calculateLoss();
+    }
+
+    function updateChart(yearly) {
+        if(!myChart) return;
+        myChart.data.datasets[0].data = [yearly, yearly * 5, yearly * 10];
+        myChart.update();
+    }
+
+    // Scenario Logic
+    function respondScenario(type) {
+        const feedback = document.getElementById('scenario-feedback');
+        const text = document.getElementById('feedback-text');
+        feedback.classList.remove('hidden-section');
+        
+        if(type === 'asertif') {
+            text.innerHTML = "<strong>Pilihan Hebat!</strong> Menolak secara tegas menunjukkan kamu punya prinsip kuat. Teman sejati akan menghargai keputusanmu.";
+        } else if(type === 'halus') {
+            text.innerHTML = "<strong>Cerdas!</strong> Menghubungkan alasan dengan hobi atau kesehatan adalah cara halus yang sulit dibantah orang lain.";
+        } else {
+            text.innerHTML = "<strong>Bagus!</strong> Mengalihkan obrolan membantu mencairkan suasana tanpa harus terpojok oleh tekanan mereka.";
+        }
+    }
+
+    // Quiz Logic
+    function startQuiz() {
+        document.getElementById('quiz-intro').classList.add('hidden-section');
+        document.getElementById('quiz-content').classList.remove('hidden-section');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = quizData[currentQuestion];
+        document.getElementById('question-text').innerText = q.q;
+        document.getElementById('quiz-progress').innerText = `Pertanyaan ${currentQuestion + 1} dari ${quizData.length}`;
+        
+        const options = document.getElementById('options-container');
+        options.innerHTML = '';
+        q.o.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = "w-full p-4 border-2 border-slate-200 rounded-xl text-left hover:border-teal-500 hover:bg-teal-50 transition-all font-medium";
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(idx);
+            options.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(idx) {
+        if(idx === quizData[currentQuestion].a) score++;
+        
+        currentQuestion++;
+        if(currentQuestion < quizData.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('quiz-content').classList.add('hidden-section');
+        document.getElementById('quiz-result').classList.remove('hidden-section');
+        document.getElementById('result-text').innerText = `Kamu menjawab ${score} dari ${quizData.length} pertanyaan dengan benar. Kamu siap menjadi duta anti-rokok!`;
+    }
+
+    // Commitment Logic
+    function generateCertificate() {
+        const name = document.getElementById('user-name').value;
+        const dream = document.getElementById('user-dream').value;
+        
+        if(!name || !dream) {
+            alert("Harap isi nama dan cita-citamu dulu ya!");
+            return;
+        }
+
+        document.getElementById('submit-btn').classList.add('hidden-section');
+        document.getElementById('final-message').classList.remove('hidden-section');
+        document.getElementById('user-name').disabled = true;
+        document.getElementById('user-dream').disabled = true;
+    }
+
+    // Initial View
+    window.onload = () => showSection('home');
+</script>
+</body>
+</html>
